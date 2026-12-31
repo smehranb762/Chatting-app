@@ -1,25 +1,23 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Wo Jo Chat Me Hai - Chatting App</title>
+<title>Meri Chat App</title>
 <style>
 *{box-sizing:border-box;font-family:Arial}
 body{margin:0;background:#0b141a;color:#fff;display:flex;justify-content:center;height:100vh}
 .app{width:100%;max-width:450px;background:#111b21;display:flex;flex-direction:column}
-.header{background:#202c33;padding:12px;display:flex;justify-content:space-between;align-items:center}
-.header b{font-size:18px}
-.status{font-size:12px}
+.header{background:#202c33;padding:12px;display:flex;justify-content:space-between}
 .online{color:#00a884}.offline{color:#ff5c5c}
 #login{padding:20px;text-align:center;margin-top:80px}
 input{width:100%;padding:12px;border-radius:10px;border:none;outline:none;margin:8px 0;font-size:16px}
-button{width:100%;padding:12px;border:none;border-radius:10px;background:#00a884;color:#fff;font-size:16px;cursor:pointer}
+button{width:100%;padding:12px;border:none;border-radius:10px;background:#00a884;color:#fff;font-size:16px}
 #chat{display:none;flex-direction:column;flex:1;overflow:hidden}
-#messages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#0b141a}
-.msg{max-width:80%;padding:8px 10px;border-radius:10px;background:#202c33;position:relative}
+#messages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:80%;padding:8px 10px;border-radius:10px;background:#202c33}
 .msg.me{background:#005c4b;align-self:flex-end}
-.msg small{display:block;font-size:10px;opacity:.7;margin-top:4px}
+.msg small{display:block;font-size:10px;opacity:.7}
 .msg .name{font-size:11px;color:#53bdeb;font-weight:bold}
 .onlineList{background:#202c33;padding:8px 12px;font-size:13px}
 .inputRow{display:flex;gap:8px;padding:10px;background:#202c33}
@@ -30,34 +28,13 @@ button{width:100%;padding:12px;border:none;border-radius:10px;background:#00a884
 </head>
 <body>
 <div class="app">
-  <div class="header">
-    <div><b>💬 Meri Chat App</b><br><span id="myStatus" class="status offline">● Offline</span></div>
-    <div id="userLabel"></div>
-  </div>
-
-  <div id="login">
-    <h2>Apna Naam Likho</h2>
-    <input id="username" placeholder="Jaise: Mehran">
-    <button onclick="joinChat()">Chat Start Karo</button>
-    <p style="font-size:12px;opacity:.7">Firebase Realtime + Online/Offline Status</p>
-  </div>
-
-  <div id="chat">
-    <div class="onlineList">🟢 Online: <span id="onlineUsers">-</span></div>
-    <div id="messages"></div>
-    <div class="typing" id="typing"></div>
-    <div class="inputRow">
-      <input id="msgInput" placeholder="Message likho..." oninput="typingNow()" onkeydown="if(event.key==='Enter') sendMsg()">
-      <button onclick="sendMsg()">Send</button>
-    </div>
-  </div>
+<div class="header"><div><b>💬 Meri Chat App</b><br><span id="myStatus" class="offline">● Offline</span></div><div id="userLabel"></div></div>
+<div id="login"><h2>Apna Naam Likho</h2><input id="username" placeholder="Jaise: Mehran"><button onclick="joinChat()">Chat Start Karo</button></div>
+<div id="chat"><div class="onlineList">🟢 Online: <span id="onlineUsers">-</span></div><div id="messages"></div><div class="typing" id="typing"></div><div class="inputRow"><input id="msgInput" placeholder="Message likho..." oninput="typingNow()" onkeydown="if(event.key==='Enter') sendMsg()"><button onclick="sendMsg()">Send</button></div></div>
 </div>
-
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, push, onChildAdded, onValue, set, onDisconnect, remove, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-// 👇 YAHAN APNA FIREBASE CONFIG PASTE KARO 👇
+import { getDatabase, ref, push, onChildAdded, onValue, set, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 const firebaseConfig = {
   apiKey: "TUMHARI_API_KEY",
   authDomain: "TUMHARA-PROJECT.firebaseapp.com",
@@ -67,60 +44,25 @@ const firebaseConfig = {
   messagingSenderId: "123456789",
   appId: "TUMHARA_APP_ID"
 };
-
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
-
 let myName = "";
 let myRef = null;
-
 window.joinChat = () => {
   myName = document.getElementById('username').value.trim();
   if(!myName) return alert("Naam likho pehle!");
   document.getElementById('login').style.display='none';
   document.getElementById('chat').style.display='flex';
-  document.getElementBy / document.getElementById('userLabel').innerText = myName;
-
-  // ONLINE / OFFLINE SYSTEM
+  document.getElementById('userLabel').innerText = myName;
   myRef = ref(db, 'online/' + myName);
   set(myRef, { name: myName, time: Date.now() });
   onDisconnect(myRef).remove();
-
   document.getElementById('myStatus').innerText = "● Online";
-  document.getElementById('myStatus').className = "status online";
-
-  // Agar internet band ho to Offline dikhao
-  window.addEventListener('offline', ()=>{
-    document.getElementById('myStatus').innerText = "● Offline - No Internet";
-    document.getElementById('myStatus').className = "status offline";
-  });
-  window.addEventListener('online', ()=>{
-    document.getElementById('myStatus').innerText = "● Online";
-    document.getElementById('myStatus').className = "status online";
-  });
-
-  // Online users list
-  onValue(ref(db,'online'), (snap)=>{
-    let users = [];
-    snap.forEach(c=> users.push(c.val().name));
-    document.getElementById('onlineUsers').innerText = users.join(", ") || "Koi nahi";
-  });
-
-  // Messages suno
-  onChildAdded(ref(db,'messages'), (snap)=>{
-    showMsg(snap.val());
-  });
-
-  // Typing suno
-  onValue(ref(db,'typing'), (snap)=>{
-    let t = "";
-    snap.forEach(c=>{
-      if(c.key !== myName && c.val()) t = c.key + " likh raha hai...";
-    });
-    document.getElementById('typing').innerText = t;
-  });
+  document.getElementById('myStatus').className = "online";
+  onValue(ref(db,'online'), (snap)=>{ let users=[]; snap.forEach(c=> users.push(c.val().name)); document.getElementById('onlineUsers').innerText = users.join(", ") || "Koi nahi"; });
+  onChildAdded(ref(db,'messages'), (snap)=>{ showMsg(snap.val()); });
+  onValue(ref(db,'typing'), (snap)=>{ let t=""; snap.forEach(c=>{ if(c.key !== myName && c.val()) t = c.key + " likh raha hai..."; }); document.getElementById('typing').innerText = t; });
 }
-
 function showMsg(d){
   let box = document.getElementById('messages');
   let div = document.createElement('div');
@@ -130,7 +72,6 @@ function showMsg(d){
   box.appendChild(div);
   box.scrollTop = box.scrollHeight;
 }
-
 window.sendMsg = () => {
   let inp = document.getElementById('msgInput');
   let txt = inp.value.trim();
@@ -139,7 +80,6 @@ window.sendMsg = () => {
   inp.value = "";
   set(ref(db,'typing/'+myName), false);
 }
-
 let typingTimer;
 window.typingNow = () => {
   set(ref(db,'typing/'+myName), true);
